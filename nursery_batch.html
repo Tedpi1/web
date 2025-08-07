@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nursery Batch</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="assets/css/style.css">
+
+</head>
+<body class="bg-light p-4">
+
+  <div class="container">
+    <h2>Nursery Batches</h2>
+
+    <!-- Button to open Add Batch Modal -->
+    <button class="btn btn-primary my-3" data-bs-toggle="modal" data-bs-target="#add_batch_modal">Add Batch</button>
+
+    <!-- Batch Table -->
+    <table class="table table-bordered">
+      <thead class="table-dark">
+        <tr>
+          <th>Batch ID</th>
+          <th>Crop</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="batchTableBody">
+        <!-- Batch rows go here -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add Batch Modal -->
+  <div class="modal fade" id="add_batch_modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add New Batch</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addBatchForm">
+            <div class="mb-3">
+              <label class="form-label">Batch ID</label>
+              <input type="text" class="form-control" id="batchIdInput" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Crop</label>
+              <input type="text" class="form-control" id="cropInput" required/>
+            </div>
+            <button type="submit" class="btn btn-success">Add Batch</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Batch Modal -->
+  <div class="modal fade" id="view_batch_modal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Batch Activities: <span id="viewingBatchId"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Activity ID</th>
+                <th>Activity Name</th>
+                <th>Activity Type</th>
+              </tr>
+            </thead>
+            <tbody id="activityTableBody">
+              <!-- Filled dynamically -->
+            </tbody>
+          </table>
+          <button class="btn btn-primary mt-3" id="addActivityBtn">Add Activity</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Activity Modal -->
+  <div class="modal fade" id="add_activity_modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Add Activity to Batch: <span id="activityBatchId"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="addActivityForm">
+            <div class="mb-3">
+              <label class="form-label">Activity ID</label>
+              <input type="text" class="form-control" id="activityIdInput" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Activity Name</label>
+              <input type="text" class="form-control" id="activityNameInput" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Activity Type</label>
+              <select class="form-select" id="activityTypeInput" required>
+                <option value="Manual">Manual</option>
+                <option value="Automated">Automated</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-success">Add Activity</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap & JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const batchActivities = {}; // { batchId: [ {activityId, name, type} ] }
+
+    // Add Batch
+    document.getElementById('addBatchForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const batchId = document.getElementById('batchIdInput').value;
+      const crop = document.getElementById('cropInput').value;
+
+      // Create row in table
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${batchId}</td>
+        <td>${crop}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm view-batch-btn" data-batch-id="${batchId}">View Batch</button>
+        </td>
+      `;
+      document.getElementById('batchTableBody').appendChild(row);
+
+      batchActivities[batchId] = []; // Initialize activity list
+
+      // Close modal and reset form
+      bootstrap.Modal.getInstance(document.getElementById('add_batch_modal')).hide();
+      this.reset();
+    });
+
+    // Delegate View Batch Button Clicks
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('view-batch-btn')) {
+        const batchId = e.target.getAttribute('data-batch-id');
+        showBatchActivities(batchId);
+      }
+    });
+
+    function showBatchActivities(batchId) {
+      const activities = batchActivities[batchId] || [];
+      document.getElementById('viewingBatchId').textContent = batchId;
+      document.getElementById('activityBatchId').textContent = batchId;
+      const tbody = document.getElementById('activityTableBody');
+      tbody.innerHTML = '';
+
+      activities.forEach(activity => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${activity.activityId}</td>
+          <td>${activity.name}</td>
+          <td>${activity.type}</td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      document.getElementById('addActivityBtn').onclick = () => {
+        document.getElementById('addActivityForm').setAttribute('data-batch-id', batchId);
+        new bootstrap.Modal(document.getElementById('add_activity_modal')).show();
+      };
+
+      new bootstrap.Modal(document.getElementById('view_batch_modal')).show();
+    }
+
+    // Add Activity
+    document.getElementById('addActivityForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const batchId = this.getAttribute('data-batch-id');
+      const activityId = document.getElementById('activityIdInput').value;
+      const name = document.getElementById('activityNameInput').value;
+      const type = document.getElementById('activityTypeInput').value;
+
+      if (!batchActivities[batchId]) batchActivities[batchId] = [];
+
+      batchActivities[batchId].push({ activityId, name, type });
+
+      // Close modal and reset
+      bootstrap.Modal.getInstance(document.getElementById('add_activity_modal')).hide();
+      this.reset();
+
+      // Refresh view batch modal
+      showBatchActivities(batchId);
+    });
+  </script>
+</body>
+</html>
